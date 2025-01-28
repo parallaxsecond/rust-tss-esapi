@@ -50,8 +50,10 @@ mod test_verify_signature {
     fn test_verify_signature_rustcrypto() {
         use p256::{
             PublicKey,
-            ecdsa::{SigningKey, signature::DigestSigner},
+            ecdsa::{SigningKey, signature::Signer},
+            elliptic_curve::Generate,
         };
+        use rand::RngExt;
         use sha2::{Digest as _, Sha256};
         use tss_esapi::{
             attributes::ObjectAttributesBuilder,
@@ -61,21 +63,17 @@ mod test_verify_signature {
             },
         };
 
-        let mut nonce = vec![0u8; 32];
-        getrandom::fill(&mut nonce).unwrap();
+        let mut rng = rand::rng();
 
-        let mut signing_key_bytes = [0u8; 32];
-        getrandom::fill(&mut signing_key_bytes).unwrap();
-        let signing_key = SigningKey::from_bytes((&signing_key_bytes).into()).unwrap();
+        let mut nonce = vec![0u8; 32];
+        rng.fill(&mut nonce);
+
+        let signing_key = SigningKey::generate_from_rng(&mut rng);
         let verifying_key = signing_key.verifying_key();
         let public_key = PublicKey::from(verifying_key);
 
-        let digest = {
-            let mut digest = Sha256::new();
-            digest.update(&nonce);
-            digest
-        };
-        let signature: p256::ecdsa::Signature = signing_key.sign_digest(digest.clone());
+        let digest = Sha256::digest(&nonce);
+        let signature: p256::ecdsa::Signature = signing_key.sign(&nonce);
         let tpm_signature = Signature::try_from(&signature).unwrap();
 
         let ecc_point = EccPoint::try_from(&public_key).unwrap();
@@ -108,7 +106,7 @@ mod test_verify_signature {
             .unwrap();
 
         context
-            .verify_signature(key_handle, Digest::from(digest.finalize()), tpm_signature)
+            .verify_signature(key_handle, Digest::from(digest), tpm_signature)
             .unwrap();
 
         context.flush_context(key_handle.into()).unwrap();
@@ -420,8 +418,15 @@ mod test_sign {
 
         verifying_key.verify(&payload, &signature).unwrap();
 
-        let d = sha2::Sha256::new_with_prefix(&payload);
-        verifying_key.verify_digest(d, &signature).unwrap();
+        verifying_key
+            .verify_digest(
+                |d: &mut sha2::Sha256| {
+                    d.update(&payload);
+                    Ok(())
+                },
+                &signature,
+            )
+            .unwrap();
     }
 
     #[cfg(feature = "rsa")]
@@ -455,7 +460,14 @@ mod test_sign {
 
         verifying_key.verify(&payload, &signature).unwrap();
 
-        let d = sha2::Sha256::new_with_prefix(&payload);
-        verifying_key.verify_digest(d, &signature).unwrap();
+        verifying_key
+            .verify_digest(
+                |d: &mut sha2::Sha256| {
+                    d.update(&payload);
+                    Ok(())
+                },
+                &signature,
+            )
+            .unwrap();
     }
 }
