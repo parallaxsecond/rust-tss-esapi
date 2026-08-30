@@ -45,6 +45,75 @@ mod test_verify_signature {
             .unwrap();
     }
 
+    #[cfg(all(feature = "p256", feature = "sha2"))]
+    #[test]
+    fn test_verify_signature_rustcrypto() {
+        use p256::{
+            PublicKey,
+            ecdsa::{SigningKey, signature::DigestSigner},
+        };
+        use sha2::{Digest as _, Sha256};
+        use tss_esapi::{
+            attributes::ObjectAttributesBuilder,
+            interface_types::{algorithm::PublicAlgorithm, ecc::EccCurve},
+            structures::{
+                Digest, EccPoint, EccScheme, HashScheme, PublicBuilder, PublicEccParametersBuilder,
+            },
+        };
+
+        let mut nonce = vec![0u8; 32];
+        getrandom::fill(&mut nonce).unwrap();
+
+        let mut signing_key_bytes = [0u8; 32];
+        getrandom::fill(&mut signing_key_bytes).unwrap();
+        let signing_key = SigningKey::from_bytes((&signing_key_bytes).into()).unwrap();
+        let verifying_key = signing_key.verifying_key();
+        let public_key = PublicKey::from(verifying_key);
+
+        let digest = {
+            let mut digest = Sha256::new();
+            digest.update(&nonce);
+            digest
+        };
+        let signature: p256::ecdsa::Signature = signing_key.sign_digest(digest.clone());
+        let tpm_signature = Signature::try_from(&signature).unwrap();
+
+        let ecc_point = EccPoint::try_from(&public_key).unwrap();
+
+        let object_attributes = ObjectAttributesBuilder::new()
+            .with_user_with_auth(true)
+            .with_sign_encrypt(true)
+            .build()
+            .unwrap();
+
+        let ecc_params = PublicEccParametersBuilder::new_unrestricted_signing_key(
+            EccScheme::EcDsa(HashScheme::new(HashingAlgorithm::Sha256)),
+            EccCurve::NistP256,
+        )
+        .build()
+        .unwrap();
+
+        let public = PublicBuilder::new()
+            .with_public_algorithm(PublicAlgorithm::Ecc)
+            .with_name_hashing_algorithm(HashingAlgorithm::Sha256)
+            .with_object_attributes(object_attributes)
+            .with_ecc_parameters(ecc_params)
+            .with_ecc_unique_identifier(ecc_point)
+            .build()
+            .unwrap();
+
+        let mut context = create_ctx_with_session();
+        let key_handle = context
+            .load_external(None, public, Hierarchy::Null)
+            .unwrap();
+
+        context
+            .verify_signature(key_handle, Digest::from(digest.finalize()), tpm_signature)
+            .unwrap();
+
+        context.flush_context(key_handle.into()).unwrap();
+    }
+
     #[test]
     fn test_verify_wrong_signature() {
         let mut context = create_ctx_with_session();
