@@ -92,6 +92,56 @@ jobs:
       - name: Run the tests
         run: docker run -v $(pwd):/tmp/rust-tss-esapi -w /tmp/rust-tss-esapi/tss-esapi --security-opt seccomp=unconfined fedoracontainer /tmp/rust-tss-esapi/tss-esapi/tests/all-fedora.sh
 
+  tests-macos:
+    name: macOS 26 tests (${{ matrix.mode }})
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: bundled
+            features: bundled integration-tests serde
+          - mode: dynamic
+            features: generate-bindings integration-tests serde
+    env:
+      TMPDIR: /tmp
+      FEATURES: ${{ matrix.features }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: |
+          brew install autoconf autoconf-archive automake libtool m4 pkgconf openssl@3 llvm swtpm
+          echo "$(brew --prefix m4)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix libtool)/libexec/gnubin" >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=$(brew --prefix openssl@3)/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
+          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+      - name: Build and install tpm2-tss
+        if: matrix.mode == 'dynamic'
+        run: |
+          git clone --depth 1 --branch 4.1.3 https://github.com/tpm2-software/tpm2-tss.git "$RUNNER_TEMP/tpm2-tss"
+          cd "$RUNNER_TEMP/tpm2-tss"
+          ./bootstrap
+          patch -p1 < "$GITHUB_WORKSPACE/tss-esapi-sys/patches/tpm2-tss-darwin.patch"
+          patch -p1 < "$GITHUB_WORKSPACE/tss-esapi-sys/patches/tpm2-tss-darwin-dlopen.patch"
+          autoreconf -fi
+          ./configure --prefix="$RUNNER_TEMP/tpm2-tss-install" \
+            --disable-fapi --disable-policy --disable-tcti-cmd \
+            --disable-tcti-spidev --disable-tcti-spi-ltt2go \
+            --disable-tcti-spi-ftdi --disable-tcti-i2c-ftdi --disable-tcti-i2c-helper
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+          echo "PKG_CONFIG_PATH=$RUNNER_TEMP/tpm2-tss-install/lib/pkgconfig:$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
+          echo "DYLD_FALLBACK_LIBRARY_PATH=$RUNNER_TEMP/tpm2-tss-install/lib" >> "$GITHUB_ENV"
+      - name: Run the tests
+        working-directory: tss-esapi
+        run: bash tests/all-macos.sh
+      - name: Build bundled with generated bindings
+        if: matrix.mode == 'bundled'
+        working-directory: tss-esapi
+        run: cargo build --features "bundled generate-bindings"
+
   tests-valgrind:
     name: Valgrind test run
     runs-on: ubuntu-latest
