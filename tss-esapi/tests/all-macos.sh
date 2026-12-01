@@ -5,12 +5,25 @@
 
 # This script executes tests for the tss-esapi crate.
 # Run from the tss-esapi directory on macOS.
+# Uses the Rust launcher to increase swtpm's Unix-socket backlog and avoid
+# reconnect refusals on macOS; see tests/macos-swtpm/README.md.
 #
 # Usage: bash tests/all-macos.sh
 
 set -euf -o pipefail
 
 FEATURES="${FEATURES:-bundled integration-tests serde}"
+
+# Use stock swtpm with larger inherited Unix-socket listener queues on macOS.
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "This script requires macOS." >&2
+    exit 1
+fi
+export TSS_ESAPI_SWTPM_REAL
+TSS_ESAPI_SWTPM_REAL="$(command -v swtpm)"
+launcher_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/macos-swtpm" && pwd)"
+cargo build --manifest-path "$launcher_dir/Cargo.toml" --target-dir "$launcher_dir/target"
+export PATH="$launcher_dir/target/debug:$PATH"
 
 ########################################
 # Run the TPM SWTPM server for doctest #
