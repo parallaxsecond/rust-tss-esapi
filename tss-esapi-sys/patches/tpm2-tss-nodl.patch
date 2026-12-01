@@ -1,0 +1,43 @@
+# Omit the shared Tss2_Tcti_Info entry point from device, swtpm and mssim
+# to avoid duplicate symbols when these TCTIs are linked statically.
+# Used for bundled builds using --enable-nodl (tpm2-tss 4.1.3).
+
+--- a/src/tss2-tcti/tcti-device.c
++++ b/src/tss2-tcti/tcti-device.c
+@@ -539,8 +539,10 @@
+     .init = Tss2_Tcti_Device_Init,
+ };
+ 
++#ifndef NO_DL
+ const TSS2_TCTI_INFO*
+ Tss2_Tcti_Info (void)
+ {
+     return &tss2_tcti_device_info;
+ }
++#endif /* NO_DL */
+--- a/src/tss2-tcti/tcti-swtpm.c
++++ b/src/tss2-tcti/tcti-swtpm.c
+@@ -645,8 +645,10 @@
+     .init = Tss2_Tcti_Swtpm_Init,
+ };
+ 
++#ifndef NO_DL
+ const TSS2_TCTI_INFO*
+ Tss2_Tcti_Info (void)
+ {
+     return &tss2_tcti_swtpm_info;
+ }
++#endif /* NO_DL */
+--- a/src/tss2-tcti/tcti-mssim.c
++++ b/src/tss2-tcti/tcti-mssim.c
+@@ -672,8 +672,10 @@
+     .init = Tss2_Tcti_Mssim_Init,
+ };
+ 
++#ifndef NO_DL
+ const TSS2_TCTI_INFO*
+ Tss2_Tcti_Info (void)
+ {
+     return &tss2_tcti_mssim_info;
+ }
++#endif /* NO_DL */

@@ -21,6 +21,9 @@ are discoverable in this way on your system. Our build script looks for
 `tss2-sys`, `tss2-esys`, `tss2-tctildr` and `tss2-mu`. A minimum version of `4.1.3` is
 required for all of them. On windows `tss2-tcti-tbs` is also required.
 
+On macOS, non-bundled builds require a tpm2-tss installation with the Darwin
+configuration and dynamic TCTI loader fixes. See the [macOS section](#macos)
+for the patches and an example of building the dependency.
 
 Having installed the open-source implementation libraries at `/usr/local/lib` (by default), it
 might happen that `pkg-config` can not find them. Run the following command if that is the
@@ -55,6 +58,18 @@ cargo run -- <tpm2-tss>/include/tss2 ~/.cache/cargo-xwin/xwin \
     x86_64-pc-windows-msvc ../src/bindings/x86_64-pc-windows-msvc.rs 4.1.3
 ```
 
+### Apple Silicon macOS bindings
+To regenerate Apple Silicon macOS bindings, run the following from the repository
+root in a native ARM64 shell, with Homebrew, Xcode Command Line Tools, and Rust
+(including rustup) installed:
+
+```bash
+bash tss-esapi-sys/regenerate-bindings-macos-silicon.sh
+```
+
+The script builds the pinned dependencies and writes
+`tss-esapi-sys/src/bindings/aarch64-apple-darwin.rs`.
+
 ## Bundling TPM-TSS
 
 [`tpm-tss`](https://github.com/tpm2-software/tpm2-tss) is used by this 
@@ -72,6 +87,11 @@ the `TPM2_TSS_SOURCE_VERSION` environment variable.
   differently. See the [Windows section](#windows).
 * On Windows it might be necessary to manually create the `VERSION` file
    when a local source is being used.
+* On macOS, it might be necessary to fix Darwin detection to avoid Linux-specific
+  configuration checks (see the [Darwin configuration patch](patches/tpm2-tss-darwin.patch)).
+  Static linking may also require guarding duplicate TCTI entry points; see the
+  [static TCTI patch](patches/tpm2-tss-nodl.patch).
+  Bundled builds apply these fixes automatically.
 
 To enable this feature:
 
@@ -108,8 +128,7 @@ NOTE: On Windows it is also necessary to ensure the runtime dependencies of `tpm
 
 ### MacOS
 
-Compiling on MacOS requires the bundling feature. This requires dependencies
-from brew.
+On macOS, use the `bundled` feature to apply the required tpm2-tss build fixes automatically. This requires dependencies from brew.
 
 ```bashbre
 brew install autoconf autoconf-archive automake json-c libtool m4 pkg-config
@@ -120,6 +139,19 @@ Optionally you may require these libraries for certain classes of TPM transport
 ```
 brew install libftdi
 ```
+
+Note: On macOS, tpm2-tss 4.1.3 may require changes to build and run, including:
+
+1. Adding Darwin detection to avoid Linux account-management tool checks
+   (see the [Darwin configuration patch](patches/tpm2-tss-darwin.patch)).
+2. Adjusting dynamic TCTI loading to use `.dylib` filenames instead of `.so`
+   (see the [loader patch](patches/tpm2-tss-darwin-dlopen.patch)).
+
+For non-bundled builds, these fixes may need to be applied to the dependency
+source before building and installing it, unless already present.
+The `tests-macos` job in [CI](../.github/workflows/ci.yml) demonstrates this setup.
+
+Non-bundled Cargo builds do not patch the supplied installation.
 
 ### OpenSUSE / SUSE
 
@@ -201,4 +233,4 @@ Installation folder
 └── VERSION (Required)
 ```
 
-*Copyright 2021 Contributors to the Parsec project.*
+*Copyright 2021, 2026 Contributors to the Parsec project.*

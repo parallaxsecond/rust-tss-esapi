@@ -1,0 +1,64 @@
+# Use .dylib filenames for named TCTI lookup and default TCTI selection.
+# Preserve the existing .so filenames on non-Apple platforms.
+# For the dynamic macOS builds (tpm2-tss 4.1.3) - not needed with --enable-nodl.
+
+--- a/src/tss2-tcti/tctildr.h
++++ b/src/tss2-tcti/tctildr.h
+@@ -13,8 +13,13 @@
+ #define FMT_TSS_PREFIX FMT_LIB_PREFIX"tss2-"
+ #define FMT_TCTI_PREFIX FMT_TSS_PREFIX"tcti-"
+ 
++#ifdef __APPLE__
++#define FMT_LIB_SUFFIX_0 ".0.dylib"
++#define FMT_LIB_SUFFIX ".dylib"
++#else
+ #define FMT_LIB_SUFFIX_0 FMT_LIB_SUFFIX".0"
+ #define FMT_LIB_SUFFIX ".so"
++#endif
+ 
+ #define DEFAULT_TCTI_LIBRARY_NAME FMT_TCTI_PREFIX"-default"TCTI_SUFFIX
+ 
+--- a/src/tss2-tcti/tctildr-dl.c
++++ b/src/tss2-tcti/tctildr-dl.c
+@@ -30,34 +30,34 @@
+     char *description;
+ } tctis[] = {
+     {
+-        .file = "libtss2-tcti-default.so",
++        .file = FMT_TCTI_PREFIX "default" FMT_LIB_SUFFIX,
+         .description = "Access libtss2-tcti-default.so",
+     },
+     {
+-        .file = "libtss2-tcti-tabrmd.so.0",
++        .file = FMT_TCTI_PREFIX "tabrmd" FMT_LIB_SUFFIX_0,
+         .description = "Access libtss2-tcti-tabrmd.so",
+     },
+     {
+-        .file = "libtss2-tcti-device.so.0",
++        .file = FMT_TCTI_PREFIX "device" FMT_LIB_SUFFIX_0,
+         .conf = "/dev/tpmrm0",
+         .description = "Access libtss2-tcti-device.so.0 with /dev/tpmrm0",
+     },
+     {
+-        .file = "libtss2-tcti-device.so.0",
++        .file = FMT_TCTI_PREFIX "device" FMT_LIB_SUFFIX_0,
+         .conf = "/dev/tpm0",
+         .description = "Access libtss2-tcti-device.so.0 with /dev/tpm0",
+     },
+     {
+-        .file = "libtss2-tcti-device.so.0",
++        .file = FMT_TCTI_PREFIX "device" FMT_LIB_SUFFIX_0,
+         .conf = "/dev/tcm0",
+         .description = "Access libtss2-tcti-device.so.0 with /dev/tcm0",
+     },
+     {
+-        .file = "libtss2-tcti-swtpm.so.0",
++        .file = FMT_TCTI_PREFIX "swtpm" FMT_LIB_SUFFIX_0,
+         .description = "Access to libtss2-tcti-swtpm.so",
+     },
+     {
+-        .file = "libtss2-tcti-mssim.so.0",
++        .file = FMT_TCTI_PREFIX "mssim" FMT_LIB_SUFFIX_0,
+         .description = "Access to libtss2-tcti-mssim.so",
+     },
+ };
