@@ -282,8 +282,11 @@ pub mod tpm2_tss {
                 .blocklist_type("max_align_t")
                 .derive_default(true);
             let builder = if std::env::var("TARGET").as_deref() == Ok("riscv64gc-unknown-linux-gnu")
+                || std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
             {
                 // glibc's allocator declarations conflict with Rust's runtime signatures.
+                // macOS also exposes allocator declarations with u64 sizes instead of usize,
+                // triggering runtime-symbol warnings; restrict its bindings to TSS headers too.
                 builder.allowlist_file(r".*/tss2/tss2_[^/]+\.h")
             } else {
                 builder
