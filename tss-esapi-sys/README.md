@@ -58,7 +58,24 @@ cargo run -- <tpm2-tss>/include/tss2 ~/.cache/cargo-xwin/xwin \
     x86_64-pc-windows-msvc ../src/bindings/x86_64-pc-windows-msvc.rs 4.1.3
 ```
 
-### Apple Silicon macOS bindings
+### macOS bindings
+
+The standalone `bindgen-macos` crate generates Apple Silicon and Intel bindings
+from tpm2-tss source headers and the macOS SDK. It requires Rust, libclang, and
+Xcode Command Line Tools, but does not build or link TPM2-TSS or OpenSSL.
+Both targets can be generated on either Mac architecture. From this directory:
+
+```bash
+cd bindgen-macos
+export LIBCLANG_PATH="$(brew --prefix llvm)/lib" # When using Homebrew LLVM
+cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
+    aarch64-apple-darwin ../src/bindings/aarch64-apple-darwin.rs 4.1.3
+cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
+    x86_64-apple-darwin ../src/bindings/x86_64-apple-darwin.rs 4.1.3
+```
+
+Use headers from the stated version; the version argument records their provenance.
+
 To regenerate Apple Silicon macOS bindings, run the following from the repository
 root in a native ARM64 shell, with Homebrew, Xcode Command Line Tools, and Rust
 (including rustup) installed:
