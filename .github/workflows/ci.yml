@@ -93,11 +93,13 @@ jobs:
         run: docker run -v $(pwd):/tmp/rust-tss-esapi -w /tmp/rust-tss-esapi/tss-esapi --security-opt seccomp=unconfined fedoracontainer /tmp/rust-tss-esapi/tss-esapi/tests/all-fedora.sh
 
   tests-macos:
-    name: macOS 26 tests (${{ matrix.mode }})
-    runs-on: macos-26
+    name: macOS tests (${{ matrix.runner }}, ${{ matrix.mode }})
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
+        runner: [macos-26, macos-26-intel]
+        mode: [bundled, dynamic]
         include:
           - mode: bundled
             features: bundled integration-tests serde
