@@ -68,24 +68,31 @@ Both targets can be generated on either Mac architecture. From this directory:
 ```bash
 cd bindgen-macos
 export LIBCLANG_PATH="$(brew --prefix llvm)/lib" # When using Homebrew LLVM
+# macOS Apple Silicon bindings
 cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
     aarch64-apple-darwin ../src/bindings/aarch64-apple-darwin.rs 4.1.3
+# macOS Intel bindings
 cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
     x86_64-apple-darwin ../src/bindings/x86_64-apple-darwin.rs 4.1.3
 ```
 
-Use headers from the stated version; the version argument records their provenance.
+The final version argument (`4.1.3` above) is informational only: it adds a
+comment identifying the TPM2-TSS source version to the generated bindings. The crate
+does not select, download, or verify that version. The caller is responsible for
+providing a version that matches the supplied source headers. Use the pinned
+TPM2-TSS version 4.1.3 when regenerating the committed bindings.
 
-To regenerate Apple Silicon macOS bindings, run the following from the repository
-root in a native ARM64 shell, with Homebrew, Xcode Command Line Tools, and Rust
-(including rustup) installed:
+To regenerate bindings through the native macOS build workflow, run the following
+from the repository root in a native Apple Silicon or Intel environment, with Homebrew, Xcode Command Line Tools, and Rust (including rustup) installed:
 
 ```bash
-bash tss-esapi-sys/regenerate-bindings-macos-silicon.sh
+bash tss-esapi-sys/regenerate-bindings-macos.sh
 ```
 
 The script builds the pinned dependencies and writes
-`tss-esapi-sys/src/bindings/aarch64-apple-darwin.rs`.
+`tss-esapi-sys/src/bindings/aarch64-apple-darwin.rs` on macOS Apple Silicon or
+`tss-esapi-sys/src/bindings/x86_64-apple-darwin.rs` on macOS Intel. Execution under
+Rosetta is rejected.
 
 ## Bundling TPM-TSS
 

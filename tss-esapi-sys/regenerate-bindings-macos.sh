@@ -3,7 +3,7 @@
 # Copyright 2021, 2026 Contributors to the Parsec project.
 # SPDX-License-Identifier: Apache-2.0
 
-# Generate bindings for native Apple Silicon macOS.
+# Generate bindings for the native macOS architecture.
 # Paths are resolved relative to this script.
 
 set -euf -o pipefail
@@ -17,7 +17,7 @@ unset TPM2_TSS_PATH PKG_CONFIG_SYSROOT_DIR
 
 # Reject other platforms and execution under Rosetta.
 if [ "$(uname -s)" != "Darwin" ]; then
-    echo "This script requires native Apple Silicon macOS." >&2
+    echo "This script requires macOS." >&2
     exit 1
 fi
 
@@ -26,10 +26,20 @@ if [ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" = "1" ]; then
     exit 1
 fi
 
-if [ "$(uname -m)" != "arm64" ]; then
-    echo "This script requires native Apple Silicon macOS." >&2
-    exit 1
-fi
+case "$(uname -m)" in
+    arm64)
+        openssl_target="darwin64-arm64-cc"
+        rust_target="aarch64-apple-darwin"
+        ;;
+    x86_64)
+        openssl_target="darwin64-x86_64-cc"
+        rust_target="x86_64-apple-darwin"
+        ;;
+    *)
+        echo "Unsupported macOS architecture: $(uname -m)" >&2
+        exit 1
+        ;;
+esac
 
 OPENSSL_GIT="https://github.com/openssl/openssl.git"
 OPENSSL_VERSION="openssl-3.5.9"
@@ -51,7 +61,7 @@ prepare_sysroot() {
 
 compile-openssl() {
     pushd "$build_dir/openssl-rust-tss-esapi"
-    ./Configure darwin64-arm64-cc shared --prefix="$SYSROOT" --libdir=lib --openssldir="$SYSROOT"/openssl
+    ./Configure "$openssl_target" shared --prefix="$SYSROOT" --libdir=lib --openssldir="$SYSROOT"/openssl
     make depend
     make -j"$(sysctl -n hw.ncpu)"
     make install_sw
@@ -91,20 +101,20 @@ git clone --depth 1 --branch "$TPM2_TSS_VERSION" "$TPM2_TSS_GIT" "$build_dir/tpm
 # Prepare SYSROOT.
 prepare_sysroot
 
-# Regenerate bindings for aarch64-apple-darwin.
+# Regenerate bindings for the native target.
 compile-openssl
 compile-tpm2-tss
 
-rustup target add aarch64-apple-darwin
+rustup target add "$rust_target"
 bindings_target_dir="$PWD/../target/bindings-macos"
 cargo clean --target-dir "$bindings_target_dir"
 cargo build -p tss-esapi-sys \
     --features generate-bindings \
-    --target aarch64-apple-darwin \
+    --target "$rust_target" \
     --target-dir "$bindings_target_dir"
 
 # Require exactly one generated file before replacing the committed bindings.
-bindings_build_dir="$bindings_target_dir/aarch64-apple-darwin/debug/build"
+bindings_build_dir="$bindings_target_dir/$rust_target/debug/build"
 bindings=$(find "$bindings_build_dir" -type f -name tss_esapi_bindings.rs -print)
 if [ -z "$bindings" ]; then
     echo "No generated tss_esapi_bindings.rs found under $bindings_build_dir." >&2
@@ -116,4 +126,4 @@ if [[ "$bindings" == *$'\n'* ]]; then
     exit 1
 fi
 
-cp "$bindings" ./src/bindings/aarch64-apple-darwin.rs
+cp "$bindings" "./src/bindings/$rust_target.rs"
