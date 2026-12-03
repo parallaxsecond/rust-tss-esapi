@@ -70,17 +70,13 @@ cd bindgen-macos
 export LIBCLANG_PATH="$(brew --prefix llvm)/lib" # When using Homebrew LLVM
 # macOS Apple Silicon bindings
 cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
-    aarch64-apple-darwin ../src/bindings/aarch64-apple-darwin.rs 4.1.3
+    aarch64-apple-darwin ../src/bindings/aarch64-apple-darwin.rs
 # macOS Intel bindings
 cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
-    x86_64-apple-darwin ../src/bindings/x86_64-apple-darwin.rs 4.1.3
+    x86_64-apple-darwin ../src/bindings/x86_64-apple-darwin.rs
 ```
 
-The final version argument (`4.1.3` above) is informational only: it adds a
-comment identifying the TPM2-TSS source version to the generated bindings. The crate
-does not select, download, or verify that version. The caller is responsible for
-providing a version that matches the supplied source headers. Use the pinned
-TPM2-TSS version 4.1.3 when regenerating the committed bindings.
+Use TPM2-TSS 4.1.3 headers when regenerating the committed bindings.
 
 To regenerate bindings through the native macOS build workflow, run the following
 from the repository root in a native Apple Silicon or Intel environment, with Homebrew, Xcode Command Line Tools, and Rust (including rustup) installed:

@@ -5,17 +5,17 @@
 //! compiling the dependencies. Either target can be generated on Apple Silicon
 //! or Intel using the same bindgen settings as the macOS build.rs path.
 //!
-//! Usage: bindgen-macos <tpm2-tss>/include/tss2 <macOS SDK> <target triple> <out.rs> <tpm2-tss version>
+//! Usage: bindgen-macos <tpm2-tss>/include/tss2 <macOS SDK> <target triple> <out.rs>
 use std::env::args;
 
 fn main() {
     let a: Vec<String> = args().collect();
     assert_eq!(
         a.len(),
-        6,
-        "Usage: bindgen-macos <tpm2-tss>/include/tss2 <macOS SDK> <target triple> <out.rs> <tpm2-tss version>"
+        5,
+        "Usage: bindgen-macos <tpm2-tss>/include/tss2 <macOS SDK> <target triple> <out.rs>"
     );
-    let (tss2, sdk, target, out, version) = (&a[1], &a[2], &a[3], &a[4], &a[5]);
+    let (tss2, sdk, target, out) = (&a[1], &a[2], &a[3], &a[4]);
     assert!(
         matches!(
             target.as_str(),
@@ -34,8 +34,7 @@ fn main() {
         .generate_comments(false)
         .blocklist_type("max_align_t")
         .derive_default(true)
-        .allowlist_file(r".*/tss2/tss2_[^/]+\.h")
-        .raw_line(format!("/* TPM2_TSS_VERSION=\"{version}\" */"));
+        .allowlist_file(r".*/tss2/tss2_[^/]+\.h");
     for h in ["tss2_esys.h", "tss2_tctildr.h", "tss2_mu.h"] {
         b = b.header(format!("{tss2}/{h}"));
     }

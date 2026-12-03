@@ -139,6 +139,24 @@ jobs:
       - name: Run the tests
         working-directory: tss-esapi
         run: bash tests/all-macos.sh
+      - name: Compare standalone and build-time bindings
+        if: matrix.mode == 'dynamic'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          bindings=(target/debug/build/tss-esapi-sys-*/out/tss_esapi_bindings.rs)
+          if [ "${#bindings[@]}" -eq 0 ]; then
+            echo "No build-time bindings found." >&2
+            exit 1
+          fi
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+          cargo run --manifest-path tss-esapi-sys/bindgen-macos/Cargo.toml \
+            --target-dir target -- \
+            "$RUNNER_TEMP/tpm2-tss-install/include/tss2" "$SDKROOT" \
+            "$target" "$RUNNER_TEMP/standalone-bindings.rs"
+          for bindings_file in "${bindings[@]}"; do
+            cmp "$bindings_file" "$RUNNER_TEMP/standalone-bindings.rs"
+          done
       - name: Build bundled with generated bindings
         if: matrix.mode == 'bundled'
         working-directory: tss-esapi
