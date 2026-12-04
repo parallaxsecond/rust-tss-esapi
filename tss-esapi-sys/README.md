@@ -78,6 +78,14 @@ cargo run -- <tpm2-tss>/include/tss2 "$(xcrun --sdk macosx --show-sdk-path)" \
 
 Use TPM2-TSS 4.1.3 headers when regenerating the committed bindings.
 
+The standalone `bindgen-macos` tool reads `../../VERSION` relative to its supplied
+header directory (`<source>/include/tss2`) and adds an informational
+`TPM2_TSS_VERSION` comment when a valid version is available. Otherwise, it omits
+the comment. The macOS `build.rs` path uses the resolved library version from
+`TPM2_TSS_PATH/VERSION` or `pkg-config`. For bundled builds, the package metadata
+comes from the prepared source's `VERSION` file. There is no environment-variable
+override for the comment.
+
 To regenerate bindings through the native macOS build workflow, run the following
 from the repository root in a native Apple Silicon or Intel environment, with Homebrew, Xcode Command Line Tools, and Rust (including rustup) installed:
 
@@ -96,7 +104,7 @@ Rosetta is rejected.
 library to communicate with TPMs. If this library is not available on 
 your system you may optionally bundle (vendor) tpm-tss during builds. 
 tpm-tss can be provided from a local source path with the
-environment variable `TPM_TSS_SOURCE_PATH` or it will be retrieved from
+environment variable `TPM2_TSS_SOURCE_PATH` or it will be retrieved from
 Github during the build. The version to retrieve can be controlled by setting
 the `TPM2_TSS_SOURCE_VERSION` environment variable.
 [!IMPORTANT]
@@ -120,11 +128,11 @@ cargo build --features=bundled
 ```
 
 ```bash
-TPM2_TSS_VERSION="4.1.3" cargo build --features=bundled
+TPM2_TSS_SOURCE_VERSION="4.1.3" cargo build --features=bundled
 ```
 
 ```bash
-TPM_TSS_SOURCE_PATH=/path/to/tpm-tss cargo build --features=bundled
+TPM2_TSS_SOURCE_PATH=/path/to/tpm-tss cargo build --features=bundled
 ```
 
 If using this feature from an external project
@@ -146,19 +154,32 @@ NOTE: On Windows it is also necessary to ensure the runtime dependencies of `tpm
 (e.g. the OpenSSL DLLs) are discoverable. See the Windows DLL
 [search order](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order).
 
-### MacOS
+### macOS
 
-On macOS, use the `bundled` feature to apply the required tpm2-tss build fixes automatically. This requires dependencies from brew.
+On macOS, use the `bundled` feature to apply the required tpm2-tss build fixes
+automatically. With Xcode Command Line Tools and Homebrew installed, prepare
+the dependencies and environment:
 
-```bashbre
-brew install autoconf autoconf-archive automake json-c libtool m4 pkg-config
+```bash
+brew install autoconf autoconf-archive automake libtool m4 pkgconf openssl@3
+PATH="$(brew --prefix m4)/bin:$(brew --prefix libtool)/libexec/gnubin:$PATH" \
+PKG_CONFIG_PATH="$(brew --prefix openssl@3)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
+cargo build --features bundled
 ```
 
-Optionally you may require these libraries for certain classes of TPM transport
+When also using `generate-bindings`, install LLVM and configure libclang and
+the macOS SDK:
 
+```bash
+brew install llvm
+PATH="$(brew --prefix m4)/bin:$(brew --prefix libtool)/libexec/gnubin:$PATH" \
+PKG_CONFIG_PATH="$(brew --prefix openssl@3)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
+LIBCLANG_PATH="$(brew --prefix llvm)/lib" \
+SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+cargo build --features "bundled generate-bindings"
 ```
-brew install libftdi
-```
+
+Bundled macOS builds disable FTDI transports, so `libftdi` is not required.
 
 Note: On macOS, tpm2-tss 4.1.3 may require changes to build and run, including:
 

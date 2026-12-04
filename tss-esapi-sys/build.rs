@@ -1,7 +1,10 @@
 // Copyright 2021 Contributors to the Parsec project.
 // SPDX-License-Identifier: Apache-2.0
 
-#[cfg(all(feature = "bundled", target_os = "macos"))]
+#[cfg(any(
+    feature = "generate-bindings",
+    all(feature = "bundled", target_os = "macos")
+))]
 #[path = "build/macos.rs"]
 mod macos;
 
@@ -288,6 +291,14 @@ pub mod tpm2_tss {
                 // macOS also exposes allocator declarations with u64 sizes instead of usize,
                 // triggering runtime-symbol warnings; restrict its bindings to TSS headers too.
                 builder.allowlist_file(r".*/tss2/tss2_[^/]+\.h")
+            } else {
+                builder
+            };
+            let builder = if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+                match crate::macos::version_comment(&self.tss2_esys.version) {
+                    Some(comment) => builder.raw_line(comment),
+                    None => builder,
+                }
             } else {
                 builder
             };

@@ -154,7 +154,7 @@ jobs:
           target="$(rustc -vV | sed -n 's/^host: //p')"
           cargo run --manifest-path tss-esapi-sys/bindgen-macos/Cargo.toml \
             --target-dir target -- \
-            "$RUNNER_TEMP/tpm2-tss-install/include/tss2" "$SDKROOT" \
+            "$RUNNER_TEMP/tpm2-tss/include/tss2" "$SDKROOT" \
             "$target" "$RUNNER_TEMP/standalone-bindings.rs"
           diff -u "$out_dir/tss_esapi_bindings.rs" "$RUNNER_TEMP/standalone-bindings.rs"
       - name: Build bundled with generated bindings

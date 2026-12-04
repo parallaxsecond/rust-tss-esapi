@@ -35,6 +35,9 @@ fn main() {
         .blocklist_type("max_align_t")
         .derive_default(true)
         .allowlist_file(r".*/tss2/tss2_[^/]+\.h");
+    if let Some(comment) = version_comment(std::path::Path::new(tss2)) {
+        b = b.raw_line(comment);
+    }
     for h in ["tss2_esys.h", "tss2_tctildr.h", "tss2_mu.h"] {
         b = b.header(format!("{tss2}/{h}"));
     }
@@ -42,4 +45,17 @@ fn main() {
         .expect("generate")
         .write_to_file(out)
         .expect("write");
+}
+
+fn version_comment(headers: &std::path::Path) -> Option<String> {
+    let version = std::fs::read_to_string(headers.join("../../VERSION")).ok()?;
+    let version = version.trim();
+    if version.is_empty()
+        || !version
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b".-+_".contains(&c))
+    {
+        return None;
+    }
+    Some(format!("/* TPM2_TSS_VERSION=\"{version}\" */"))
 }

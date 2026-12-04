@@ -105,6 +105,7 @@ prepare_sysroot
 compile-openssl
 compile-tpm2-tss
 
+
 rustup target add "$rust_target"
 bindings_target_dir="$PWD/../target/bindings-macos"
 cargo clean --target-dir "$bindings_target_dir"

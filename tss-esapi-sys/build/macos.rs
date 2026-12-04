@@ -1,12 +1,14 @@
 // Copyright 2026 Contributors to the Parsec project.
 // SPDX-License-Identifier: Apache-2.0
 
+#[cfg(all(feature = "bundled", target_os = "macos"))]
 use std::{
     env, fs,
     path::{Path, PathBuf},
     process::Command,
 };
 
+#[cfg(all(feature = "bundled", target_os = "macos"))]
 pub(super) fn compile(source: &Path) -> PathBuf {
     let source = prepare_source(source);
 
@@ -30,6 +32,7 @@ pub(super) fn compile(source: &Path) -> PathBuf {
         .build()
 }
 
+#[cfg(all(feature = "bundled", target_os = "macos"))]
 fn prepare_source(source: &Path) -> PathBuf {
     let source = source
         .canonicalize()
@@ -67,6 +70,7 @@ fn prepare_source(source: &Path) -> PathBuf {
     prepared
 }
 
+#[cfg(all(feature = "bundled", target_os = "macos"))]
 fn apply_patch(source: &Path, name: &str) {
     let patch = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("patches")
@@ -88,6 +92,7 @@ fn apply_patch(source: &Path, name: &str) {
     }
 }
 
+#[cfg(all(feature = "bundled", target_os = "macos"))]
 fn run(command: &mut Command) {
     let output = command
         .output()
@@ -99,4 +104,17 @@ fn run(command: &mut Command) {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr),
     );
+}
+
+#[cfg(feature = "generate-bindings")]
+pub(super) fn version_comment(installed_version: &str) -> Option<String> {
+    let version = installed_version.trim();
+    if version.is_empty()
+        || !version
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b".-+_".contains(&c))
+    {
+        return None;
+    }
+    Some(format!("/* TPM2_TSS_VERSION=\"{version}\" */"))
 }
