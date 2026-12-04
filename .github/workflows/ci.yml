@@ -138,25 +138,25 @@ jobs:
           echo "DYLD_FALLBACK_LIBRARY_PATH=$RUNNER_TEMP/tpm2-tss-install/lib" >> "$GITHUB_ENV"
       - name: Run the tests
         working-directory: tss-esapi
+        env:
+          CARGO_BUILD_MESSAGES: ${{ matrix.mode == 'dynamic' && format('{0}/cargo-build.json', runner.temp) || '' }}
         run: bash tests/all-macos.sh
       - name: Compare standalone and build-time bindings
         if: matrix.mode == 'dynamic'
         shell: bash
         run: |
-          shopt -s nullglob
-          bindings=(target/debug/build/tss-esapi-sys-*/out/tss_esapi_bindings.rs)
-          if [ "${#bindings[@]}" -eq 0 ]; then
-            echo "No build-time bindings found." >&2
-            exit 1
-          fi
+          package_id="$(cargo metadata --no-deps --format-version 1 | \
+            jq -er '.packages[] | select(.name == "tss-esapi-sys") | .id')"
+          out_dir="$(jq -er -s --arg id "$package_id" '
+            [.[] | select(.reason == "build-script-executed" and .package_id == $id) | .out_dir] | unique |
+            if length == 1 then .[0] else error("Expected one tss-esapi-sys OUT_DIR") end
+            ' "$RUNNER_TEMP/cargo-build.json")"
           target="$(rustc -vV | sed -n 's/^host: //p')"
           cargo run --manifest-path tss-esapi-sys/bindgen-macos/Cargo.toml \
             --target-dir target -- \
             "$RUNNER_TEMP/tpm2-tss-install/include/tss2" "$SDKROOT" \
             "$target" "$RUNNER_TEMP/standalone-bindings.rs"
-          for bindings_file in "${bindings[@]}"; do
-            cmp "$bindings_file" "$RUNNER_TEMP/standalone-bindings.rs"
-          done
+          diff -u "$out_dir/tss_esapi_bindings.rs" "$RUNNER_TEMP/standalone-bindings.rs"
       - name: Build bundled with generated bindings
         if: matrix.mode == 'bundled'
         working-directory: tss-esapi

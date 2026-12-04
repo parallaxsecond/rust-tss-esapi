@@ -71,7 +71,12 @@ fi
 ###################
 # Build the crate #
 ###################
-RUST_BACKTRACE=1 cargo build --features "$FEATURES"
+if [ -n "${CARGO_BUILD_MESSAGES:-}" ]; then
+    RUST_BACKTRACE=1 cargo build --features "$FEATURES" \
+        --message-format=json-render-diagnostics > "$CARGO_BUILD_MESSAGES"
+else
+    RUST_BACKTRACE=1 cargo build --features "$FEATURES"
+fi
 
 #################
 # Run the tests #
