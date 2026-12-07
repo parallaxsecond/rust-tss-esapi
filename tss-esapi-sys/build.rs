@@ -1,6 +1,13 @@
 // Copyright 2021 Contributors to the Parsec project.
 // SPDX-License-Identifier: Apache-2.0
 
+#[cfg(any(
+    feature = "generate-bindings",
+    all(feature = "bundled", target_os = "macos")
+))]
+#[path = "build/macos.rs"]
+mod macos;
+
 fn main() {
     if std::env::var("DOCS_RS").is_ok() {
         // Nothing to be done for docs.rs builds.
@@ -30,7 +37,7 @@ fn main() {
             // statically linked in the build step.
             target::ensure_supported();
             let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
-            let installation = tpm2_tss::Installation::bundled(out_dir.as_path());
+            let _installation = tpm2_tss::Installation::bundled(out_dir.as_path());
         } else if #[cfg(all(not(feature = "bundled"), feature = "generate-bindings"))] {
             // Not bundled only generate the bindings and build against them.
             // The library files are expected to exist locally.
@@ -60,6 +67,7 @@ pub mod target {
         match (target.architecture, target.operating_system) {
             (Architecture::Arm(_), OperatingSystem::Linux)
             | (Architecture::Aarch64(_), OperatingSystem::Linux)
+            | (Architecture::Aarch64(_), OperatingSystem::Darwin(_))
             | (Architecture::X86_64, OperatingSystem::Darwin(_))
             | (Architecture::X86_64, OperatingSystem::Linux)
             | (Architecture::X86_64, OperatingSystem::Windows)
@@ -277,9 +285,20 @@ pub mod tpm2_tss {
                 .blocklist_type("max_align_t")
                 .derive_default(true);
             let builder = if std::env::var("TARGET").as_deref() == Ok("riscv64gc-unknown-linux-gnu")
+                || std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
             {
                 // glibc's allocator declarations conflict with Rust's runtime signatures.
+                // macOS also exposes allocator declarations with u64 sizes instead of usize,
+                // triggering runtime-symbol warnings; restrict its bindings to TSS headers too.
                 builder.allowlist_file(r".*/tss2/tss2_[^/]+\.h")
+            } else {
+                builder
+            };
+            let builder = if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+                match crate::macos::version_comment(&self.tss2_esys.version) {
+                    Some(comment) => builder.raw_line(comment),
+                    None => builder,
+                }
             } else {
                 builder
             };
@@ -468,7 +487,7 @@ pub mod tpm2_tss {
                             .unwrap_or_else(|e| panic!("Failed to write version file: {e}"));
                     }
                 } else {
-                    let install_path = Self::compile_with_autotools(source_path);
+                    let install_path = Self::compile_unix(source_path);
 
                     // On some systems the files are installed to the lib64 dir
                     let tpm2_tss_pkg_config_path = if install_path.join("lib64").is_dir() {
@@ -499,8 +518,13 @@ pub mod tpm2_tss {
             }
         }
 
-        #[cfg(all(feature = "bundled", not(windows)))]
-        fn compile_with_autotools(p: &Path) -> PathBuf {
+        #[cfg(all(feature = "bundled", target_os = "macos"))]
+        fn compile_unix(p: &Path) -> PathBuf {
+            crate::macos::compile(p)
+        }
+
+        #[cfg(all(feature = "bundled", not(any(windows, target_os = "macos"))))]
+        fn compile_unix(p: &Path) -> PathBuf {
             let output1 = std::process::Command::new("./bootstrap")
                 .current_dir(p)
                 .output()

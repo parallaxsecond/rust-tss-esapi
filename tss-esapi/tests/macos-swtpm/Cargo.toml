@@ -1,0 +1,16 @@
+[package]
+name = "macos-swtpm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88.0"
+publish = false
+
+# Standalone test helper, not part of the library workspace.
+[workspace]
+
+[[bin]]
+name = "swtpm"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"

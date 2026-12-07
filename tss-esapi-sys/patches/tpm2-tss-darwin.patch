@@ -1,0 +1,17 @@
+# Recognize Darwin instead of falling back to Linux, avoiding Linux-only
+# account-management tool checks and installation rules.
+# Used for both bundled and dynamic macOS builds (tpm2-tss 4.1.3).
+
+--- a/configure.ac
++++ b/configure.ac
+@@ -36,6 +36,10 @@
+ 
+ # Check OS and set library and compile flags accordingly
+ case "${host_os}" in
++    *darwin*)
++        HOSTOS='Darwin'
++        LIBSOCKET_LDFLAGS=""
++        ;;
+     *nto-qnx*)
+         HOSTOS='QNX'
+         ADD_COMPILER_FLAG([-D_QNX_SOURCE])
