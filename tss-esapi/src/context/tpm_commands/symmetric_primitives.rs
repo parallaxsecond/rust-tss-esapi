@@ -470,7 +470,7 @@ impl Context {
                 )
             },
             |ret| {
-                error!("Error failed to perform MAC operation: {:#010X}", ret);
+                error!("Error failed to perform MAC operation: {ret:#010X}");
             },
         )?;
         Digest::try_from(Context::ffi_data_to_owned(out_mac_ptr)?)
