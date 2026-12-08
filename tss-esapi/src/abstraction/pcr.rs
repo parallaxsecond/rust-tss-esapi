@@ -89,8 +89,7 @@ pub fn read_all(
             .all(PcrSelection::is_empty)
         {
             error!(
-                "The TPM did not return any of the remaining selected PCRs: {:?}",
-                pcr_selection_list
+                "The TPM did not return any of the remaining selected PCRs: {pcr_selection_list:?}"
             );
             return Err(Error::local_error(WrapperErrorKind::InvalidParam));
         }

@@ -57,10 +57,6 @@ impl AssociatedHashingAlgorithm for sha3::Sha3_512 {
 
 impl HashAgile {
     #[cfg(feature = "rustcrypto")]
-    #[expect(
-        clippy::unnecessary_fallible_conversions,
-        reason = "GenericArray::From<&[T]> will panic if the payload is not the same length"
-    )]
     /// Return the hash content of the [`HashAgile`]
     ///
     /// # Errors
