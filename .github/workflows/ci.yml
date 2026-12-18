@@ -113,11 +113,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
         run: |
-          brew install autoconf autoconf-archive automake libtool m4 pkgconf openssl@3 llvm swtpm
+          deps=(autoconf autoconf-archive automake libtool m4 pkgconf openssl@3 swtpm)
+          if [[ "$RUNNER_ARCH" == "X64" ]]; then
+            # Use the runner's LLVM to avoid a multi-hour source build on Intel.
+            llvm_formula=llvm@20
+            # swtpm needs Homebrew Python, but the runner already has Python links in /usr/local.
+            brew install --skip-link python@3.15
+          else
+            llvm_formula=llvm
+            deps+=("$llvm_formula")
+          fi
+          brew install "${deps[@]}"
+          libclang_path="$(brew --prefix "$llvm_formula")/lib"
+          if [[ ! -f "$libclang_path/libclang.dylib" ]]; then
+            echo "::error::Missing $libclang_path/libclang.dylib"
+            exit 1
+          fi
           echo "$(brew --prefix m4)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix libtool)/libexec/gnubin" >> "$GITHUB_PATH"
           echo "PKG_CONFIG_PATH=$(brew --prefix openssl@3)/lib/pkgconfig" >> "$GITHUB_ENV"
-          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$libclang_path" >> "$GITHUB_ENV"
           echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
       - name: Build and install tpm2-tss
         if: matrix.mode == 'dynamic'
