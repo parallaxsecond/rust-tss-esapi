@@ -34,8 +34,7 @@ RUN cd tpm2-tools \
 	&& make install
 
 FROM tpm2-tools AS tpm2-tss-install-dir
-# TPM2_TSS_PATH is the env variable build.rs looks for
-# an installation.
+# The tss-esapi-sys build script looks for an installation in TPM2_TSS_PATH.
 ENV TPM2_TSS_PATH=/tpm2-tss-install-dir
 RUN mkdir -p /tpm2-tss-install-dir/lib /tpm2-tss-install-dir/include
 COPY --from=tpm2-tss tpm2-tss/src/tss2-*/.libs/libtss2-*.so /tpm2-tss-install-dir/lib/

@@ -4,7 +4,9 @@
 *.swp
 *DS_Store
 *.patch
+!tss-esapi-sys/patches/*.patch
 *NVChip
 .vscode
 .cargo/
 vendor/
+.idea/
