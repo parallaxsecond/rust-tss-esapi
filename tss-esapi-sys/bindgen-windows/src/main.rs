@@ -4,7 +4,7 @@
 //! Generates the pre-generated Windows bindings in `src/bindings` from a
 //! tpm2-tss source tree and an `xwin` SDK/CRT tree, so they can be produced
 //! from any host. Uses the same bindgen options as `generate-bindings` on
-//! Windows (`Installation::add_windows_platform_args` in build.rs).
+//! Windows (`Installation::add_windows_platform_args` in `build/main.rs`).
 //!
 //! Usage: bindgen-windows <tpm2-tss>/include/tss2 <xwin dir> <target triple> <out.rs> <tpm2-tss version>
 //!

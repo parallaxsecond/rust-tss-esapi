@@ -3,7 +3,7 @@
 
 //! Generate macOS bindings from tpm2-tss headers and a macOS SDK without
 //! compiling the dependencies. Either target can be generated on Apple Silicon
-//! or Intel using the same bindgen settings as the macOS build.rs path.
+//! or Intel using the same bindgen settings as the build script on macOS.
 //!
 //! Usage: bindgen-macos <tpm2-tss>/include/tss2 <macOS SDK> <target triple> <out.rs>
 use std::env::args;

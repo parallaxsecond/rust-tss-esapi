@@ -5,7 +5,6 @@
     feature = "generate-bindings",
     all(feature = "bundled", target_os = "macos")
 ))]
-#[path = "build/macos.rs"]
 mod macos;
 
 fn main() {

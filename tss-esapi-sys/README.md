@@ -81,7 +81,7 @@ Use TPM2-TSS 4.1.3 headers when regenerating the committed bindings.
 The standalone `bindgen-macos` tool reads `../../VERSION` relative to its supplied
 header directory (`<source>/include/tss2`) and adds an informational
 `TPM2_TSS_VERSION` comment when a valid version is available. Otherwise, it omits
-the comment. The macOS `build.rs` path uses the resolved library version from
+the comment. On macOS, the build script uses the resolved library version from
 `TPM2_TSS_PATH/VERSION` or `pkg-config`. For bundled builds, the package metadata
 comes from the prepared source's `VERSION` file. There is no environment-variable
 override for the comment.
